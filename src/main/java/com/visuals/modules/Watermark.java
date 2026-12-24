@@ -14,7 +14,7 @@ public class Watermark extends Module {
     public final NumberSetting y = add(new NumberSetting("Y", 6, 0, 600, 1));
 
     public Watermark() {
-        super("Watermark", "Rounded info bar with client name, FPS, ping and time.", Category.HUD);
+        super("Watermark", "Плашка с названием, FPS, пингом и временем.", Category.HUD);
         setEnabled(true);
     }
 

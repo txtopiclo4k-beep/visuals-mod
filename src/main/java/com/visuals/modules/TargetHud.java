@@ -13,6 +13,6 @@ public class TargetHud extends Module {
     public final BoolSetting gradientBar = add(new BoolSetting("Gradient Bar", true));
 
     public TargetHud() {
-        super("TargetHUD", "Shows name, health and distance of the entity you hit.", Category.HUD);
+        super("TargetHUD", "Ник, здоровье и дистанция до цели, которую вы ударили.", Category.HUD);
     }
 }

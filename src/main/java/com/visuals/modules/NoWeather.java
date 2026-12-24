@@ -5,6 +5,6 @@ import com.visuals.module.Module;
 
 public class NoWeather extends Module {
     public NoWeather() {
-        super("NoWeather", "Removes rain, snow and thunderstorms on your side.", Category.WORLD);
+        super("NoWeather", "Убирает дождь, снег и грозу (только у вас).", Category.WORLD);
     }
 }

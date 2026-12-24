@@ -25,7 +25,7 @@ import java.util.*;
  */
 public class ClickGuiScreen extends Screen {
     // ------------------------------------------------------------------ layout constants
-    static final float PANEL_W = 124;
+    static final float PANEL_W = 116;
     static final float HEADER_H = 22;
     static final float BUTTON_H = 17;
     static final float PAD = 4;
@@ -81,7 +81,7 @@ public class ClickGuiScreen extends Screen {
         ordered.sort(Comparator.comparingInt(p -> p.index));
         float gap = 8;
         int cols = Math.max(1, Math.min(panels.size(), (int) ((width - 12 + gap) / (PANEL_W + gap))));
-        float rowY = 26 + scroll;
+        float rowY = 30 + scroll;
         for (int start = 0; start < ordered.size(); start += cols) {
             int end = Math.min(ordered.size(), start + cols);
             int n = end - start;
@@ -93,7 +93,7 @@ public class ClickGuiScreen extends Screen {
                 p.state[0] = x;
                 p.state[1] = rowY;
                 x += PANEL_W + gap;
-                rowH = Math.max(rowH, p.height());
+                rowH = Math.max(rowH, p.baseHeight());
             }
             rowY += rowH + gap;
         }
@@ -195,23 +195,30 @@ public class ClickGuiScreen extends Screen {
 
     private void renderFooter(DrawContext ctx) {
         float gp = Anim.easeOutCubic(globalProgress());
-        Render2D.globalAlpha = gp;
         String desc = hoveredModule != null && cfg().descriptions.on() ? hoveredModule.getDescription() : null;
         if (desc != null) lastDesc = desc;
         float d = descAnim.target(desc != null ? 1f : 0f).get();
-        if (d > 0.01f && !lastDesc.isEmpty()) {
-            float w = Render2D.width(lastDesc) + 20;
-            float x = (width - w) / 2f;
-            float y = height - 30 + (1 - d) * 12;
-            float old = Render2D.globalAlpha;
-            Render2D.globalAlpha = old * d;
-            Render2D.roundRect(ctx, x, y, w, 18, 9, cfg().panelBg());
-            Render2D.roundRect(ctx, x + 6, y + 7.5f, 3, 3, 1.5f, cfg().accent.get());
-            Render2D.text(ctx, lastDesc, x + 14, y + 5, cfg().text(), false);
-            Render2D.globalAlpha = old;
+        String hint = "ЛКМ - вкл/выкл  •  ПКМ - настройки  •  Right Shift - закрыть";
+        // one rounded pill at the top centre: shows the hint, cross-fades to the module description on hover
+        float wHint = Render2D.width(hint) + 20;
+        float wDesc = lastDesc.isEmpty() ? wHint : Render2D.width(lastDesc) + 24;
+        float w = wHint + (wDesc - wHint) * d;
+        float x = (width - w) / 2f, y = height - 64 + (1 - gp) * 10;
+        Render2D.globalAlpha = gp;
+        Render2D.roundRect(ctx, x - 1, y - 1, w + 2, 20, 10, 0x40000000);
+        Render2D.roundRect(ctx, x, y, w, 18, 9, cfg().panelBg());
+        Render2D.scissor(ctx, x, y, w, 18);
+        if (d < 0.99f) {
+            Render2D.globalAlpha = gp * (1 - d);
+            Render2D.text(ctx, hint, (width - Render2D.width(hint)) / 2f, y + 5, cfg().subText(), false);
         }
-        String hint = "ЛКМ - вкл/выкл   ПКМ - настройки   Right Shift - закрыть";
-        Render2D.text(ctx, hint, 6, height - 12, Render2D.withAlpha(0xFFFFFFFF, 0.45f), true);
+        if (d > 0.01f && !lastDesc.isEmpty()) {
+            Render2D.globalAlpha = gp * d;
+            float tx = (width - Render2D.width(lastDesc)) / 2f + 4;
+            Render2D.roundRect(ctx, tx - 8, y + 7.5f, 3, 3, 1.5f, cfg().accent.get());
+            Render2D.text(ctx, lastDesc, tx, y + 5, cfg().text(), false);
+        }
+        ctx.disableScissor();
         Render2D.globalAlpha = 1f;
     }
 
@@ -317,6 +324,9 @@ public class ClickGuiScreen extends Screen {
         }
 
         float height() { return HEADER_H + contentHeight() * collapse.peek(); }
+
+        /** Height with all settings folded, used for the auto layout so panels don't jump around. */
+        float baseHeight() { return HEADER_H + PAD + buttons.size() * (BUTTON_H + PAD); }
 
         void render(DrawContext ctx, int mx, int my) {
             float open = collapse.target(state[2] > 0 ? 0f : 1f).get();

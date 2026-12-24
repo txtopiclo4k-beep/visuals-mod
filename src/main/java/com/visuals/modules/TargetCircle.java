@@ -11,6 +11,6 @@ public class TargetCircle extends Module {
     public final NumberSetting thickness = add(new NumberSetting("Thickness", 0.06, 0.02, 0.3, 0.01));
 
     public TargetCircle() {
-        super("TargetCircle", "Animated ring that moves up and down around the entity you are fighting.", Category.RENDER);
+        super("TargetCircle", "Кольцо, которое ездит вверх-вниз вокруг цели.", Category.RENDER);
     }
 }

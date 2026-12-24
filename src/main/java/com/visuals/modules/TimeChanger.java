@@ -8,6 +8,6 @@ public class TimeChanger extends Module {
     public final NumberSetting time = add(new NumberSetting("Time", 6000, 0, 24000, 100));
 
     public TimeChanger() {
-        super("TimeChanger", "Changes the client-side time of day (sky, sun, moon).", Category.WORLD);
+        super("TimeChanger", "Своё время суток: небо, солнце, луна (только визуально).", Category.WORLD);
     }
 }

@@ -15,6 +15,6 @@ public class ViewModel extends Module {
     public final NumberSetting offScale = add(new NumberSetting("Off Scale", 1, 0.3, 2, 0.05));
 
     public ViewModel() {
-        super("ViewModel", "Moves and scales the items in your hands.", Category.HAND);
+        super("ViewModel", "Положение и размер предметов в руках.", Category.HAND);
     }
 }

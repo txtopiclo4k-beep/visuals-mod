@@ -17,6 +17,6 @@ public class Crosshair extends Module {
     public final BoolSetting outline = add(new BoolSetting("Outline", true));
 
     public Crosshair() {
-        super("Crosshair", "Replaces the vanilla crosshair with a customizable one.", Category.HUD);
+        super("Crosshair", "Свой прицел вместо обычного, с настройкой формы и цвета.", Category.HUD);
     }
 }

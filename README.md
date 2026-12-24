@@ -2,7 +2,9 @@
 
 Клиентский визуальный мод для Minecraft **1.21.8** (Fabric). Закруглённое анимированное меню на **Right Shift**, эффекты, HUD и настройка всего прямо в игре.
 
-![Меню](docs/ingame-menu.png)
+![Меню](docs/menu.png)
+
+![Настройки](docs/settings.png)
 
 ## Установка
 1. Установите [Fabric Loader](https://fabricmc.net/use/) для 1.21.8 (0.16.14 или новее).
@@ -56,5 +58,7 @@
 ./gradlew build
 ```
 Готовый jar появится в `build/libs/`. GitHub Actions собирает мод при каждом пуше. Тег `v*` (например `git tag v1.0.1 && git push --tags`) автоматически создаёт релиз с jar.
+
+![Удар и TargetHUD](docs/hit.png)
 
 ![Jump circles](docs/jump-circles.png)

@@ -27,7 +27,7 @@ public class HitParticles extends Module {
     private final Random random = new Random();
 
     public HitParticles() {
-        super("HitParticles", "Spawns custom particles when you hit an entity.", Category.RENDER);
+        super("HitParticles", "Частицы при ударе по существу.", Category.RENDER);
     }
 
     private ParticleEffect effect() {

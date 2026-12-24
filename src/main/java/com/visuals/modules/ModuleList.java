@@ -11,7 +11,7 @@ public class ModuleList extends Module {
     public final BoolSetting sideBar = add(new BoolSetting("Side Bar", true));
 
     public ModuleList() {
-        super("ModuleList", "Animated list of enabled modules in the top-right corner.", Category.HUD);
+        super("ModuleList", "Список включённых модулей в правом верхнем углу.", Category.HUD);
         setEnabled(true);
     }
 

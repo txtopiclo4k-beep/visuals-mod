@@ -38,7 +38,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            build/libs/visuals-*.jar
-            !build/libs/*-sources.jar
+          files: build/libs/visuals-*[0-9].jar
           generate_release_notes: true

@@ -9,6 +9,6 @@ public class PotionHud extends Module {
     public final NumberSetting y = add(new NumberSetting("Y", 40, 0, 600, 1));
 
     public PotionHud() {
-        super("PotionHUD", "Rounded list of active potion effects with timers.", Category.HUD);
+        super("PotionHUD", "Список активных эффектов зелий с таймерами.", Category.HUD);
     }
 }

@@ -26,7 +26,7 @@ public class JumpCircles extends Module {
     private boolean wasOnGround = true;
 
     public JumpCircles() {
-        super("JumpCircles", "Draws an expanding ring on the ground every time you jump.", Category.RENDER);
+        super("JumpCircles", "Расходящееся кольцо на земле при каждом прыжке.", Category.RENDER);
     }
 
     @Override

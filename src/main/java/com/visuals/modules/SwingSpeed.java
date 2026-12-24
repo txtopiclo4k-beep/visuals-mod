@@ -8,6 +8,6 @@ public class SwingSpeed extends Module {
     public final NumberSetting duration = add(new NumberSetting("Duration", 12, 2, 30, 1));
 
     public SwingSpeed() {
-        super("SwingSpeed", "Changes how fast your hand swing animation plays (6 = vanilla).", Category.HAND);
+        super("SwingSpeed", "Скорость анимации взмаха рукой (6 = как в ванилле).", Category.HAND);
     }
 }

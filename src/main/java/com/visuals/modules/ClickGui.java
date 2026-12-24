@@ -18,7 +18,7 @@ public class ClickGui extends Module {
     public final BoolSetting descriptions = add(new BoolSetting("Descriptions", true));
 
     public ClickGui() {
-        super("ClickGUI", "Menu appearance: colours, rounding and animations. Opens on Right Shift.", Category.CLIENT);
+        super("ClickGUI", "Вид меню: цвета, скругление и анимации. Открывается на Right Shift.", Category.CLIENT);
         setEnabled(true);
     }
 

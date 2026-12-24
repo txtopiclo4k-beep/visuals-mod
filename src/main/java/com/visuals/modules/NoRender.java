@@ -10,6 +10,6 @@ public class NoRender extends Module {
     public final BoolSetting effectIcons = add(new BoolSetting("Vanilla Effects", false));
 
     public NoRender() {
-        super("NoRender", "Hides annoying overlays: fire on screen, hurt camera shake, effect icons.", Category.WORLD);
+        super("NoRender", "Убирает огонь на экране, тряску камеры и иконки эффектов.", Category.WORLD);
     }
 }
