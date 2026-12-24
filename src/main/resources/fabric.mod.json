@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "visuals",
+  "version": "${version}",
+  "name": "Visuals",
+  "description": "Client-side visuals mod: rounded animated ClickGUI (Right Shift), hit particles, jump circles, target HUD, custom crosshair, view model and more.",
+  "authors": ["txtopiclo4k-beep"],
+  "contact": { "sources": "https://github.com/txtopiclo4k-beep/visuals-mod" },
+  "license": "MIT",
+  "icon": "assets/visuals/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.visuals.VisualsClient"],
+    "modmenu": ["com.visuals.compat.ModMenuIntegration"]
+  },
+  "mixins": ["visuals.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "~1.21.8",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": { "modmenu": "*" }
+}

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientWorldPropertiesMixin",
+    "GameRendererMixin",
+    "HeldItemRendererMixin",
+    "InGameHudMixin",
+    "InGameOverlayRendererMixin",
+    "LivingEntityMixin",
+    "WorldMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
