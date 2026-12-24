@@ -16,13 +16,13 @@ import net.minecraft.util.math.Vec3d;
 import java.util.Random;
 
 public class HitParticles extends Module {
-    public final ModeSetting type = add(new ModeSetting("Type", "Color",
+    public final ModeSetting type = add(new ModeSetting("Тип", "Color",
             "Color", "Crit", "Magic", "Heart", "Flame", "Soul", "End Rod", "Totem", "Snow", "Cherry", "Firework"));
-    public final ColorSetting color = add(new ColorSetting("Color", 0xFF8B5CF6)).visibleWhen(() -> type.is("Color"));
-    public final NumberSetting size = add(new NumberSetting("Size", 1.2, 0.3, 4.0, 0.1)).visibleWhen(() -> type.is("Color"));
-    public final NumberSetting count = add(new NumberSetting("Count", 12, 1, 60, 1));
-    public final NumberSetting speed = add(new NumberSetting("Speed", 0.25, 0.0, 1.0, 0.05));
-    public final BoolSetting onlyPlayers = add(new BoolSetting("Only Players", false));
+    public final ColorSetting color = add(new ColorSetting("Цвет", 0xFFF5A524)).visibleWhen(() -> type.is("Color"));
+    public final NumberSetting size = add(new NumberSetting("Размер", 1.2, 0.3, 4.0, 0.1)).visibleWhen(() -> type.is("Color"));
+    public final NumberSetting count = add(new NumberSetting("Количество", 12, 1, 60, 1));
+    public final NumberSetting speed = add(new NumberSetting("Скорость", 0.25, 0.0, 1.0, 0.05));
+    public final BoolSetting onlyPlayers = add(new BoolSetting("Только игроки", false));
 
     private final Random random = new Random();
 

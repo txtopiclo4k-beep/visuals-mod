@@ -1,215 +1,167 @@
 package com.visuals.hud;
 
-import com.visuals.VisualsClient;
 import com.visuals.gui.ClickGuiScreen;
+import com.visuals.gui.HudEditorScreen;
 import com.visuals.module.Module;
 import com.visuals.module.ModuleManager;
 import com.visuals.modules.*;
+import com.visuals.render.WorldEffects;
 import com.visuals.util.Anim;
 import com.visuals.util.ColorUtil;
 import com.visuals.util.Render2D;
+import com.visuals.util.Theme;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
+import org.joml.Vector3f;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.Iterator;
+import java.util.Locale;
 
 public final class HudRenderer {
     private static final MinecraftClient mc = MinecraftClient.getInstance();
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-
-    private static final Map<Module, Anim> listAnims = new HashMap<>();
-    private static final Anim targetAnim = new Anim(10f);
-    private static final Anim healthAnim = new Anim(8f);
-    private static LivingEntity lastShown;
 
     private HudRenderer() {}
 
     public static void render(DrawContext ctx, RenderTickCounter tick) {
         if (mc.player == null || mc.options.hudHidden) return;
-        Render2D.globalAlpha = 1f;
-        Anim.speedMul = ModuleManager.clickGui.animSpeed.f();
-        if (ModuleManager.watermark.isEnabled()) watermark(ctx);
-        if (ModuleManager.moduleList.isEnabled()) moduleList(ctx);
-        if (ModuleManager.potionHud.isEnabled()) potions(ctx);
-        targetHud(ctx);
-        if (ModuleManager.crosshair.isEnabled()) crosshair(ctx);
-    }
-
-    private static int accent(long offset) {
-        return ModuleManager.clickGui.accent.get(offset);
-    }
-
-    private static float radius() {
-        return ModuleManager.clickGui.radius.f();
-    }
-
-    // ---------------------------------------------------------------- watermark
-    private static void watermark(DrawContext ctx) {
-        Watermark w = ModuleManager.watermark;
-        List<String> parts = new ArrayList<>();
-        if (w.fps.on()) parts.add(mc.getCurrentFps() + " fps");
-        if (w.ping.on()) {
-            PlayerListEntry e = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-            parts.add((e == null ? 0 : e.getLatency()) + " ms");
-        }
-        if (w.time.on()) parts.add(LocalTime.now().format(TIME));
-        if (w.coords.on()) parts.add(String.format("%d %d %d", (int) mc.player.getX(), (int) mc.player.getY(), (int) mc.player.getZ()));
-
-        String title = "Visuals";
-        String rest = parts.isEmpty() ? "" : "  " + String.join("  \u2022  ", parts);
-        float x = w.x.f(), y = w.y.f();
-        float width = Render2D.width(title) + Render2D.width(rest) + 16;
-        float h = 16;
-        Render2D.roundRect(ctx, x, y, width, h, radius(), 0xC0101014);
-        Render2D.roundRect(ctx, x + 4, y + h - 3, width - 8, 1.5f, 1f, accent(0));
-        Render2D.text(ctx, title, x + 8, y + 4, accent(0), true);
-        Render2D.text(ctx, rest, x + 8 + Render2D.width(title), y + 4, 0xFFE6E6EE, true);
-    }
-
-    // ---------------------------------------------------------------- module list
-    private static void moduleList(DrawContext ctx) {
-        ModuleList ml = ModuleManager.moduleList;
-        int sw = ctx.getScaledWindowWidth();
-        List<Module> mods = new ArrayList<>();
-        for (Module m : ModuleManager.all()) {
-            if (!m.showInList()) continue;
-            Anim a = listAnims.computeIfAbsent(m, k -> new Anim(0f, 12f));
-            a.target(m.isEnabled() ? 1f : 0f);
-            if (m.isEnabled() || a.peek() > 0.01f) mods.add(m);
-        }
-        mods.sort(Comparator.comparingInt((Module m) -> Render2D.width(m.getName())).reversed());
-        float y = 4;
-        int i = 0;
-        for (Module m : mods) {
-            float t = listAnims.get(m).get();
-            if (t <= 0.01f) continue;
-            String name = m.getName();
-            float w = Render2D.width(name) + 10;
-            float h = 13 * t;
-            float x = sw - 4 - w * Anim.easeOutCubic(t);
-            int color = switch (ml.colorMode.get()) {
-                case "Rainbow" -> ColorUtil.rainbow(i * 150L, 1f, 0.7f, 1f);
-                case "White" -> 0xFFFFFFFF;
-                default -> accent(i * 150L);
-            };
-            float old = Render2D.globalAlpha;
-            Render2D.globalAlpha = t;
-            if (ml.background.on()) Render2D.roundRect(ctx, x, y, w, 12, Math.min(4, radius()), 0xB0101014);
-            if (ml.sideBar.on()) Render2D.roundRect(ctx, x + w - 2, y + 2, 1.5f, 8, 1, color);
-            Render2D.text(ctx, name, x + 4, y + 2, color, true);
-            Render2D.globalAlpha = old;
-            y += h;
-            i++;
-        }
-    }
-
-    // ---------------------------------------------------------------- potions
-    private static void potions(DrawContext ctx) {
-        PotionHud p = ModuleManager.potionHud;
-        Collection<StatusEffectInstance> effects = mc.player.getStatusEffects();
-        if (effects.isEmpty()) return;
-        float x = p.x.f(), y = p.y.f();
-        float w = 0;
-        List<String[]> rows = new ArrayList<>();
-        for (StatusEffectInstance e : effects) {
-            String name = e.getEffectType().value().getName().getString();
-            if (e.getAmplifier() > 0) name += " " + (e.getAmplifier() + 1);
-            String time = e.isInfinite() ? "\u221E" : formatTicks(e.getDuration());
-            rows.add(new String[]{name, time, String.valueOf(e.getEffectType().value().getColor())});
-            w = Math.max(w, Render2D.width(name) + Render2D.width(time) + 22);
-        }
-        float h = 16 + rows.size() * 11 + 2;
-        Render2D.roundRect(ctx, x, y, w, h, radius(), 0xC0101014);
-        Render2D.text(ctx, "Potions", x + 6, y + 4, accent(0), true);
-        float ry = y + 16;
-        for (String[] r : rows) {
-            int c = 0xFF000000 | Integer.parseInt(r[2]);
-            Render2D.circle(ctx, x + 8, ry + 3.5f, 2.5f, c);
-            Render2D.text(ctx, r[0], x + 14, ry, 0xFFE6E6EE, true);
-            Render2D.text(ctx, r[1], x + w - 6 - Render2D.width(r[1]), ry, 0xFFA0A0B0, true);
-            ry += 11;
-        }
-    }
-
-    private static String formatTicks(int ticks) {
-        int s = ticks / 20;
-        return String.format("%d:%02d", s / 60, s % 60);
-    }
-
-    // ---------------------------------------------------------------- target hud
-    private static void targetHud(DrawContext ctx) {
-        TargetHud th = ModuleManager.targetHud;
-        LivingEntity t = VisualsClient.target;
+        if (mc.currentScreen instanceof HudEditorScreen) return; // the editor draws its own preview
         boolean preview = mc.currentScreen instanceof ClickGuiScreen;
-        boolean show = th.isEnabled() && ((t != null && System.currentTimeMillis() - VisualsClient.targetTime < th.showTime.get() * 1000) || preview);
-        if (show) {
-            if (t == null || preview && (System.currentTimeMillis() - VisualsClient.targetTime > th.showTime.get() * 1000)) t = mc.player;
-            lastShown = t;
-        }
-        float a = targetAnim.target(show ? 1f : 0f).get();
-        if (a <= 0.01f || lastShown == null) return;
-        t = lastShown;
-
-        float w = 140, h = 42;
-        float cx = ctx.getScaledWindowWidth() / 2f + th.x.f();
-        float cy = ctx.getScaledWindowHeight() / 2f + th.y.f();
-        float s = 0.7f + 0.3f * Anim.easeOutBack(a);
-
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(cx + w / 2f, cy + h / 2f);
-        ctx.getMatrices().scale(s, s);
-        ctx.getMatrices().translate(-(cx + w / 2f), -(cy + h / 2f));
-        float old = Render2D.globalAlpha;
-        Render2D.globalAlpha = a;
-
-        float x = cx, y = cy;
-        Render2D.roundRect(ctx, x, y, w, h, radius() + 2, 0xD0101014);
-
-        float hp = Math.max(0, t.getHealth()), max = Math.max(1, t.getMaxHealth());
-        if (t != lastHealthEntity) { healthAnim.set(hp / max); lastHealthEntity = t; }
-        float shown = healthAnim.target(Math.min(1f, hp / max)).get();
-
-        float textX = x + 8;
-        if (th.head.on() && t instanceof AbstractClientPlayerEntity pl) {
-            Render2D.roundRect(ctx, x + 5, y + 5, 32, 32, radius(), 0xFF1E1E24);
-            ctx.getMatrices().pushMatrix();
-            ctx.getMatrices().translate(x + 7, y + 7);
-            PlayerSkinDrawer.draw(ctx, pl.getSkinTextures(), 0, 0, 28, Render2D.withAlpha(0xFFFFFFFF, a));
-            ctx.getMatrices().popMatrix();
-            textX = x + 42;
-        }
-        String name = t.getDisplayName().getString();
-        if (Render2D.width(name) > w - (textX - x) - 6) name = mc.textRenderer.trimToWidth(name, (int) (w - (textX - x) - 12)) + "..";
-        Render2D.text(ctx, name, textX, y + 6, 0xFFFFFFFF, true);
-        String info = String.format(Locale.ROOT, "%.1f HP", hp);
-        if (t != mc.player) info += String.format(Locale.ROOT, "  \u2022  %.1fm", mc.player.distanceTo(t));
-        Render2D.text(ctx, info, textX, y + 17, 0xFFA0A0B0, true);
-
-        float barX = textX, barY = y + h - 10, barW = w - (textX - x) - 8, barH = 4;
-        Render2D.roundRect(ctx, barX, barY, barW, barH, 2, 0xFF2A2A32);
-        int c1 = accent(0);
-        int c2 = ColorUtil.lerp(0xFFFF4D4D, 0xFF4DFF88, shown);
-        if (th.gradientBar.on()) {
-            float bw = Math.max(barH, barW * shown);
-            Render2D.roundRect(ctx, barX, barY, bw, barH, 2, c2);
-            Render2D.roundRect(ctx, barX + bw * 0.5f, barY, bw * 0.5f, barH, 2, ColorUtil.lerp(c2, c1, 0.6f));
-        } else {
-            Render2D.roundRect(ctx, barX, barY, Math.max(barH, barW * shown), barH, 2, c1);
-        }
-
-        Render2D.globalAlpha = old;
-        ctx.getMatrices().popMatrix();
+        draw(ctx, preview);
     }
 
-    private static LivingEntity lastHealthEntity;
+    public static void renderEditor(DrawContext ctx) {
+        if (mc.player == null) return;
+        draw(ctx, true);
+    }
+
+    private static void draw(DrawContext ctx, boolean preview) {
+        Render2D.globalAlpha = 1f;
+        Render2D.useCustomFont = ModuleManager.clickGui.hudFont.on();
+        Anim.speedMul = ModuleManager.clickGui.animSpeed.f();
+        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+
+        if (ModuleManager.damageNumbers.isEnabled()) damageNumbers(ctx, sw, sh);
+        if (ModuleManager.crosshair.isEnabled()) crosshair(ctx);
+        if (ModuleManager.hitMarker.isEnabled()) hitMarker(ctx, sw, sh);
+
+        layout(sw, sh);
+        for (Module m : ModuleManager.all()) {
+            if (!(m instanceof HudModule h) || !h.isEnabled()) continue;
+            float[] size = h.draw(ctx, h.drawX, h.drawY, preview);
+            if (size != null) {
+                h.lastW = size[0];
+                h.lastH = size[1];
+            }
+        }
+        if (ModuleManager.notifications.isEnabled()) notifications(ctx, sw, sh);
+        Render2D.useCustomFont = true;
+    }
+
+    /** Places elements; ones still at their default spot are pushed down so they never overlap. */
+    private static void layout(int sw, int sh) {
+        java.util.List<HudModule> fixed = new java.util.ArrayList<>(), auto = new java.util.ArrayList<>();
+        for (Module m : ModuleManager.all()) {
+            if (!(m instanceof HudModule h) || !h.isEnabled()) continue;
+            h.place(sw, sh);
+            (h.atDefault() ? auto : fixed).add(h);
+        }
+        auto.sort((a, b) -> Double.compare(a.defY, b.defY));
+        java.util.List<HudModule> placed = new java.util.ArrayList<>(fixed);
+        for (HudModule h : auto) {
+            boolean moved = true;
+            int guard = 0;
+            while (moved && guard++ < 20) {
+                moved = false;
+                for (HudModule o : placed) {
+                    if (h.drawX < o.drawX + o.lastW && h.drawX + h.lastW > o.drawX
+                            && h.drawY < o.drawY + o.lastH && h.drawY + h.lastH > o.drawY) {
+                        h.drawY = o.drawY + o.lastH + 4;
+                        moved = true;
+                    }
+                }
+            }
+            if (h.drawY + h.lastH > sh) h.place(sw, sh);
+            placed.add(h);
+        }
+    }
+
+    // ---------------------------------------------------------------- notifications
+    private static void notifications(DrawContext ctx, int sw, int sh) {
+        long life = (long) (ModuleManager.notifications.time.get() * 1000);
+        long now = System.currentTimeMillis();
+        float baseY = sh - 8;
+        Iterator<Notifications.Note> it = Notifications.NOTES.iterator();
+        while (it.hasNext()) if (now - it.next().born > life + 300) it.remove();
+        float y = baseY;
+        for (int i = Notifications.NOTES.size() - 1; i >= 0; i--) {
+            Notifications.Note n = Notifications.NOTES.get(i);
+            long age = now - n.born;
+            float in = Anim.easeOutCubic(Math.min(1f, age / 220f));
+            float out = age > life ? 1f - Math.min(1f, (age - life) / 300f) : 1f;
+            float w = Math.max(120, Math.max(Render2D.width(n.title), Render2D.width(n.text)) + 30), h = 28;
+            float targetY = y - h;
+            if (n.y < 0) n.y = targetY;
+            n.y += (targetY - n.y) * 0.25f;
+            float x = sw - 8 - w + (1f - in) * (w + 10);
+            float old = Render2D.globalAlpha;
+            Render2D.globalAlpha = out;
+            HudStyle.panel(ctx, x, n.y, w, h);
+            int dot = switch (n.kind) {
+                case 1 -> 0xFF46A758;
+                case 2 -> Theme.text3();
+                case 3 -> Theme.accent();
+                default -> Theme.text2();
+            };
+            Render2D.roundRect(ctx, x + 8, n.y + 9, 4, 4, 2, dot);
+            Render2D.text(ctx, n.title, x + 17, n.y + 6, Theme.text(), false);
+            Render2D.text(ctx, n.text, x + 17, n.y + 16, Theme.text2(), false);
+            float prog = Math.min(1f, age / (float) life);
+            Render2D.rect(ctx, x + 8, n.y + h - 2, (w - 16) * (1f - prog), 1, Render2D.withAlpha(Theme.text(), 0.15f));
+            Render2D.globalAlpha = old;
+            y = n.y - 4;
+        }
+    }
+
+    // ---------------------------------------------------------------- damage numbers (world -> screen)
+    private static void damageNumbers(DrawContext ctx, int sw, int sh) {
+        DamageNumbers dn = ModuleManager.damageNumbers;
+        long life = (long) (dn.lifetime.get() * 1000);
+        for (DamageNumbers.Num n : dn.nums) {
+            float t = Math.min(1f, (System.currentTimeMillis() - n.born) / (float) life);
+            Vector3f s = WorldEffects.project(n.pos.add(0, t * 0.6, 0), sw, sh);
+            if (s == null) continue;
+            float pop = t < 0.15f ? 0.6f + 0.4f * Anim.easeOutBack(t / 0.15f) : 1f;
+            float sc = dn.scale.f() * pop;
+            String txt = n.amount >= 0 ? String.format(Locale.ROOT, "%.1f", n.amount) : String.format(Locale.ROOT, "+%.1f", -n.amount);
+            int col = n.amount >= 0 ? (n.amount >= 6 ? 0xFFE5484D : ColorUtil.lerp(0xFFFFFFFF, Theme.accent(), Math.min(1f, n.amount / 6f))) : 0xFF46A758;
+            float old = Render2D.globalAlpha;
+            Render2D.globalAlpha = 1f - Math.max(0, (t - 0.6f) / 0.4f);
+            Render2D.text(ctx, txt, s.x - Render2D.width(txt) * sc / 2f, s.y, col, true, sc);
+            Render2D.globalAlpha = old;
+        }
+    }
+
+    // ---------------------------------------------------------------- hit marker
+    private static void hitMarker(DrawContext ctx, int sw, int sh) {
+        HitMarker hm = ModuleManager.hitMarker;
+        float t = (System.currentTimeMillis() - hm.lastHit) / (float) (hm.time.get() * 1000);
+        if (t >= 1f || hm.lastHit == 0) return;
+        float cx = sw / 2f, cy = sh / 2f;
+        int col = hm.lastCrit && hm.critColor.on() ? Theme.accent() : hm.color.get();
+        float old = Render2D.globalAlpha;
+        Render2D.globalAlpha = 1f - t * t;
+        float sz = hm.size.f(), gap = 3 + t * 2;
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(cx, cy);
+        ctx.getMatrices().rotate((float) Math.toRadians(45));
+        for (int i = 0; i < 4; i++) {
+            Render2D.roundRect(ctx, gap, -0.6f, sz, 1.2f, 0.6f, col);
+            ctx.getMatrices().rotate((float) Math.toRadians(90));
+        }
+        ctx.getMatrices().popMatrix();
+        Render2D.globalAlpha = old;
+    }
 
     // ---------------------------------------------------------------- crosshair
     private static float dynGap = 0;
@@ -249,13 +201,11 @@ public final class HudRenderer {
         }
     }
 
-    /** Draws a ring by plotting small dots around the circumference. */
     private static void ring(DrawContext ctx, float cx, float cy, float r, float th, int col) {
         int seg = Math.max(24, (int) (r * 8));
         for (int i = 0; i < seg; i++) {
             double ang = Math.PI * 2 * i / seg;
-            float px = cx + (float) Math.cos(ang) * r, py = cy + (float) Math.sin(ang) * r;
-            Render2D.circle(ctx, px, py, th / 2f, col);
+            Render2D.circle(ctx, cx + (float) Math.cos(ang) * r, cy + (float) Math.sin(ang) * r, th / 2f, col);
         }
     }
 }

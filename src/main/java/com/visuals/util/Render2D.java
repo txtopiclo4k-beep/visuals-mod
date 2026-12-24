@@ -3,6 +3,11 @@ package com.visuals.util;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import com.visuals.module.ModuleManager;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /**
  * Rounded shapes drawn at physical-pixel resolution with soft (anti-aliased) edges.
@@ -96,13 +101,47 @@ public final class Render2D {
         ctx.getMatrices().popMatrix();
     }
 
+    /** When false (HUD with "Шрифт в HUD" off) text uses the vanilla font. */
+    public static boolean useCustomFont = true;
+
+    private static Identifier fontId() {
+        if (!useCustomFont || ModuleManager.clickGui == null) return null;
+        return switch (ModuleManager.clickGui.font.get()) {
+            case "Golos" -> GOLOS;
+            case "Manrope" -> MANROPE;
+            case "Rubik" -> RUBIK;
+            case "JetBrains Mono" -> JBMONO;
+            default -> null;
+        };
+    }
+
+    private static final Identifier GOLOS = Identifier.of("visuals", "golos");
+    private static final Identifier MANROPE = Identifier.of("visuals", "manrope");
+    private static final Identifier RUBIK = Identifier.of("visuals", "rubik");
+    private static final Identifier JBMONO = Identifier.of("visuals", "jbmono");
+
+    public static Text styled(String s) {
+        Identifier f = fontId();
+        MutableText t = Text.literal(s);
+        return f == null ? t : t.setStyle(Style.EMPTY.withFont(f));
+    }
+
     public static void text(DrawContext ctx, String s, float x, float y, int color, boolean shadow) {
         color = ga(color);
-        if (((color >>> 24) & 0xFF) < 5) return;
+        if (((color >>> 24) & 0xFF) < 5 || s == null || s.isEmpty()) return;
         TextRenderer tr = MinecraftClient.getInstance().textRenderer;
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(x, y);
-        ctx.drawText(tr, s, 0, 0, color, shadow);
+        ctx.drawText(tr, styled(s), 0, 0, color, shadow);
+        ctx.getMatrices().popMatrix();
+    }
+
+    /** Text scaled around its top-left corner. */
+    public static void text(DrawContext ctx, String s, float x, float y, int color, boolean shadow, float scale) {
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(x, y);
+        ctx.getMatrices().scale(scale, scale);
+        text(ctx, s, 0, 0, color, shadow);
         ctx.getMatrices().popMatrix();
     }
 
@@ -111,7 +150,16 @@ public final class Render2D {
     }
 
     public static int width(String s) {
-        return MinecraftClient.getInstance().textRenderer.getWidth(s);
+        if (s == null || s.isEmpty()) return 0;
+        return MinecraftClient.getInstance().textRenderer.getWidth(styled(s));
+    }
+
+    /** Trims a string to fit max width, adding an ellipsis. */
+    public static String trim(String s, float max) {
+        if (width(s) <= max) return s;
+        String e = "\u2026";
+        while (s.length() > 1 && width(s + e) > max) s = s.substring(0, s.length() - 1);
+        return s + e;
     }
 
     public static int fontHeight() {
@@ -122,8 +170,19 @@ public final class Render2D {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
-    /** Scissor in GUI coordinates (honours current transforms poorly, so only use without scaling). */
+    /** Software clipping instead of GL scissor: some phone renderers (VirGL) break on glScissor. */
+    public static boolean compat() {
+        var f = com.visuals.module.ModuleManager.renderFix;
+        return com.visuals.modules.RenderFix.phoneRenderer || (f != null && f.isEnabled() && f.softClip.on());
+    }
+
     public static void scissor(DrawContext ctx, float x, float y, float w, float h) {
+        if (compat()) return;
         ctx.enableScissor((int) Math.floor(x), (int) Math.floor(y), (int) Math.ceil(x + w), (int) Math.ceil(y + h));
+    }
+
+    public static void endScissor(DrawContext ctx) {
+        if (compat()) return;
+        ctx.disableScissor();
     }
 }

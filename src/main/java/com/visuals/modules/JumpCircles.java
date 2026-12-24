@@ -11,10 +11,10 @@ import java.util.Iterator;
 import java.util.List;
 
 public class JumpCircles extends Module {
-    public final ColorSetting color = add(new ColorSetting("Color", 0xFF8B5CF6));
-    public final NumberSetting radius = add(new NumberSetting("Radius", 1.2, 0.3, 3.0, 0.1));
-    public final NumberSetting thickness = add(new NumberSetting("Thickness", 0.12, 0.02, 0.5, 0.01));
-    public final NumberSetting lifetime = add(new NumberSetting("Lifetime", 1.0, 0.3, 3.0, 0.1));
+    public final ColorSetting color = add(new ColorSetting("Цвет", 0xFFF5A524));
+    public final NumberSetting radius = add(new NumberSetting("Радиус", 1.2, 0.3, 3.0, 0.1));
+    public final NumberSetting thickness = add(new NumberSetting("Толщина", 0.12, 0.02, 0.5, 0.01));
+    public final NumberSetting lifetime = add(new NumberSetting("Время жизни", 1.0, 0.3, 3.0, 0.1));
 
     public static final class Circle {
         public final Vec3d pos;

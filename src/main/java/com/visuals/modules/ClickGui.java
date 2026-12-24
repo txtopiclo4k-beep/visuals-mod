@@ -7,45 +7,30 @@ import com.visuals.setting.ColorSetting;
 import com.visuals.setting.ModeSetting;
 import com.visuals.setting.NumberSetting;
 
+/** "Интерфейс": look of the menu and HUD. */
 public class ClickGui extends Module {
-    public final ColorSetting accent = add(new ColorSetting("Accent", 0xFF8B5CF6));
-    public final ModeSetting theme = add(new ModeSetting("Theme", "Dark", "Dark", "Midnight", "Light"));
-    public final NumberSetting radius = add(new NumberSetting("Rounding", 6, 0, 12, 0.5));
-    public final NumberSetting animSpeed = add(new NumberSetting("Anim Speed", 1.0, 0.3, 3.0, 0.1));
-    public final ModeSetting openAnim = add(new ModeSetting("Open Anim", "Zoom", "Zoom", "Slide", "Fade"));
-    public final NumberSetting dim = add(new NumberSetting("Background", 120, 0, 220, 5));
-    public final BoolSetting ripple = add(new BoolSetting("Click Ripple", true));
-    public final BoolSetting descriptions = add(new BoolSetting("Descriptions", true));
+    public final ModeSetting theme = add(new ModeSetting("Тема", "Графит", "Графит", "Тёплый", "Чернила", "Светлый", "Свой"));
+    public final ColorSetting customBg = add(new ColorSetting("Фон", 0xFF141415)).visibleWhen(() -> theme.is("Свой"));
+    public final ColorSetting customSurface = add(new ColorSetting("Поверхность", 0xFF232325)).visibleWhen(() -> theme.is("Свой"));
+    public final ColorSetting customText = add(new ColorSetting("Текст", 0xFFEDEDED)).visibleWhen(() -> theme.is("Свой"));
+    public final ModeSetting accentMode = add(new ModeSetting("Акцент", "Из темы", "Из темы", "Свой")).visibleWhen(() -> !theme.is("Свой"));
+    public final ColorSetting accent = add(new ColorSetting("Цвет акцента", 0xFFF5A524)).visibleWhen(() -> theme.is("Свой") || accentMode.is("Свой"));
+    public final ModeSetting font = add(new ModeSetting("Шрифт", "Golos", "Golos", "Manrope", "Rubik", "JetBrains Mono", "Minecraft"));
+    public final BoolSetting hudFont = add(new BoolSetting("Шрифт в HUD", true));
+    public final NumberSetting radius = add(new NumberSetting("Скругление", 6, 0, 10, 0.5));
+    public final NumberSetting scale = add(new NumberSetting("Масштаб меню", 1.0, 0.6, 1.6, 0.05));
+    public final NumberSetting animSpeed = add(new NumberSetting("Скорость анимаций", 1.0, 0.3, 3.0, 0.1));
+    public final NumberSetting dim = add(new NumberSetting("Затемнение фона", 110, 0, 220, 5));
+    public final NumberSetting hudOpacity = add(new NumberSetting("Прозрачность HUD", 0.85, 0.2, 1.0, 0.05));
+    public final BoolSetting descriptions = add(new BoolSetting("Описания модулей", true));
+    public final BoolSetting sounds = add(new BoolSetting("Звук кликов", true));
+    public final BoolSetting pauseButton = add(new BoolSetting("Кнопка в меню паузы", true));
 
     public ClickGui() {
-        super("ClickGUI", "Вид меню: цвета, скругление и анимации. Открывается на Right Shift.", Category.CLIENT);
+        super("Интерфейс", "Тема, цвета, шрифт, скругление и масштаб меню и HUD.", Category.CLIENT);
         setEnabled(true);
     }
 
     @Override public boolean isToggleable() { return false; }
     @Override public boolean showInList() { return false; }
-
-    public int panelBg() {
-        return switch (theme.get()) {
-            case "Light" -> 0xF0F4F4F8;
-            case "Midnight" -> 0xF00B1020;
-            default -> 0xF0141418;
-        };
-    }
-
-    public int buttonBg() {
-        return switch (theme.get()) {
-            case "Light" -> 0xFFE4E4EC;
-            case "Midnight" -> 0xFF161D33;
-            default -> 0xFF1E1E24;
-        };
-    }
-
-    public int text() {
-        return theme.is("Light") ? 0xFF1A1A22 : 0xFFEDEDF2;
-    }
-
-    public int subText() {
-        return theme.is("Light") ? 0xFF5A5A66 : 0xFF9A9AA8;
-    }
 }

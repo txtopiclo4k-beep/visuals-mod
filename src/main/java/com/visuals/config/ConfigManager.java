@@ -30,6 +30,7 @@ public final class ConfigManager {
                 if (!modules.has(m.getName())) continue;
                 JsonObject mo = modules.getAsJsonObject(m.getName());
                 if (mo.has("enabled") && m.isToggleable()) m.setEnabled(mo.get("enabled").getAsBoolean());
+                if (mo.has("key")) m.setKey(mo.get("key").getAsInt());
                 if (mo.has("settings")) {
                     JsonObject so = mo.getAsJsonObject("settings");
                     for (Setting<?> s : m.getSettings()) if (so.has(s.getName())) {
@@ -37,7 +38,7 @@ public final class ConfigManager {
                     }
                 }
             }
-            if (root.has("panels")) ClickGuiScreen.loadPanels(root.getAsJsonObject("panels"));
+            if (root.has("gui")) ClickGuiScreen.loadState(root.getAsJsonObject("gui"));
         } catch (Exception e) {
             VisualsClient.LOGGER.error("Failed to load visuals config", e);
         }
@@ -50,13 +51,14 @@ public final class ConfigManager {
             for (Module m : ModuleManager.all()) {
                 JsonObject mo = new JsonObject();
                 mo.addProperty("enabled", m.isEnabled());
+                mo.addProperty("key", m.getKey());
                 JsonObject so = new JsonObject();
                 for (Setting<?> s : m.getSettings()) so.add(s.getName(), s.save());
                 mo.add("settings", so);
                 modules.add(m.getName(), mo);
             }
             root.add("modules", modules);
-            root.add("panels", ClickGuiScreen.savePanels());
+            root.add("gui", ClickGuiScreen.saveState());
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, GSON.toJson(root), StandardCharsets.UTF_8);
         } catch (Exception e) {

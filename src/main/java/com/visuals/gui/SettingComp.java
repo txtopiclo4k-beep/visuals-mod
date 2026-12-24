@@ -1,82 +1,75 @@
 package com.visuals.gui;
 
-import com.visuals.module.ModuleManager;
-import com.visuals.modules.ClickGui;
 import com.visuals.setting.*;
 import com.visuals.util.Anim;
 import com.visuals.util.ColorUtil;
 import com.visuals.util.Render2D;
+import com.visuals.util.Theme;
 import net.minecraft.client.gui.DrawContext;
 
-/** UI component for one setting. All shapes are rounded and animated. */
+/** UI control for one setting, drawn with theme tokens. */
 public abstract class SettingComp {
     final Setting<?> setting;
-    final ClickGuiScreen screen;
     float x, y, w;
-    final Anim hover = new Anim(14f);
+    final Anim hover = new Anim(16f);
 
-    SettingComp(Setting<?> setting, ClickGuiScreen screen) {
+    SettingComp(Setting<?> setting) {
         this.setting = setting;
-        this.screen = screen;
     }
 
-    static SettingComp of(Setting<?> s, ClickGuiScreen screen) {
-        if (s instanceof BoolSetting b) return new Toggle(b, screen);
-        if (s instanceof NumberSetting n) return new Slider(n, screen);
-        if (s instanceof ModeSetting m) return new Mode(m, screen);
-        if (s instanceof ColorSetting c) return new ColorPick(c, screen);
+    static SettingComp of(Setting<?> s) {
+        if (s instanceof BoolSetting b) return new Toggle(b);
+        if (s instanceof NumberSetting n) return new Slider(n);
+        if (s instanceof ModeSetting m) return new Mode(m);
+        if (s instanceof ColorSetting c) return new ColorPick(c);
         throw new IllegalArgumentException("Unknown setting " + s);
     }
 
-    static ClickGui cfg() { return ModuleManager.clickGui; }
-
     abstract float height();
 
-    void render(DrawContext ctx, float x, float y, float w, int mx, int my) {
+    void render(DrawContext ctx, float x, float y, float w, double mx, double my) {
         this.x = x; this.y = y; this.w = w;
         hover.target(Render2D.hovered(mx, my, x, y, w, height()) ? 1f : 0f);
         draw(ctx, mx, my, hover.get());
     }
 
-    abstract void draw(DrawContext ctx, int mx, int my, float hv);
+    abstract void draw(DrawContext ctx, double mx, double my, float hv);
 
     abstract boolean mouseClicked(double mx, double my, int button);
 
-    boolean isSlider() { return false; }
+    boolean isDragging() { return false; }
     void drag(double mx) {}
     void release() {}
 
     boolean inside(double mx, double my) { return Render2D.hovered(mx, my, x, y, w, height()); }
 
-    // ------------------------------------------------------------------ toggle switch
+    int label(float hv) { return ColorUtil.lerp(Theme.text2(), Theme.text(), hv); }
+
+    // ------------------------------------------------------------------ switch
     static final class Toggle extends SettingComp {
         final BoolSetting s;
         final Anim knob;
 
-        Toggle(BoolSetting s, ClickGuiScreen screen) {
-            super(s, screen);
+        Toggle(BoolSetting s) {
+            super(s);
             this.s = s;
-            this.knob = new Anim(s.on() ? 1f : 0f, 14f);
+            this.knob = new Anim(s.on() ? 1f : 0f, 18f);
         }
 
-        @Override float height() { return 15; }
+        @Override float height() { return 18; }
 
         @Override
-        void draw(DrawContext ctx, int mx, int my, float hv) {
+        void draw(DrawContext ctx, double mx, double my, float hv) {
             float k = knob.target(s.on() ? 1f : 0f).get();
-            Render2D.text(ctx, s.getName(), x, y + 4, ColorUtil.lerp(cfg().subText(), cfg().text(), Math.max(hv, k * 0.6f)), false);
-            float sw = 18, sh = 9, sx = x + w - sw, sy = y + 3;
-            int off = ColorUtil.lerp(cfg().buttonBg(), 0xFF55555F, 0.5f);
-            Render2D.roundRect(ctx, sx, sy, sw, sh, sh / 2f, ColorUtil.lerp(off, cfg().accent.get(), k));
-            float kr = sh / 2f - 1.2f;
-            float kx = sx + sh / 2f + (sw - sh) * k;
-            Render2D.circle(ctx, kx, sy + sh / 2f, kr + 0.4f * hv, 0xFFFFFFFF);
+            Render2D.text(ctx, Render2D.trim(s.getName(), w - 28), x, y + 5, label(hv), false);
+            Widgets.toggle(ctx, x + w - 20, y + 3.5f, k, hv);
         }
 
         @Override
         boolean mouseClicked(double mx, double my, int button) {
             if (!inside(mx, my) || button != 0) return false;
             s.toggle();
+            Widgets.click();
             return true;
         }
     }
@@ -85,32 +78,32 @@ public abstract class SettingComp {
     static final class Slider extends SettingComp {
         final NumberSetting s;
         final Anim fill;
-        final Anim grab = new Anim(16f);
+        final Anim grab = new Anim(18f);
         boolean dragging;
 
-        Slider(NumberSetting s, ClickGuiScreen screen) {
-            super(s, screen);
+        Slider(NumberSetting s) {
+            super(s);
             this.s = s;
-            this.fill = new Anim(ratio(), 16f);
+            this.fill = new Anim(ratio(), 18f);
         }
 
         float ratio() { return (float) ((s.get() - s.min) / (s.max - s.min)); }
 
-        @Override float height() { return 22; }
+        @Override float height() { return 25; }
 
         @Override
-        void draw(DrawContext ctx, int mx, int my, float hv) {
-            Render2D.text(ctx, s.getName(), x, y + 2, ColorUtil.lerp(cfg().subText(), cfg().text(), hv), false);
+        void draw(DrawContext ctx, double mx, double my, float hv) {
             String v = s.display();
-            Render2D.text(ctx, v, x + w - Render2D.width(v), y + 2, cfg().text(), false);
+            Render2D.text(ctx, Render2D.trim(s.getName(), w - Render2D.width(v) - 8), x, y + 3, label(hv), false);
+            Render2D.text(ctx, v, x + w - Render2D.width(v), y + 3, Theme.text(), false);
             float f = fill.target(ratio()).get();
             float g = grab.target(dragging ? 1f : 0f).get();
-            float by = y + 14, bh = 3;
-            Render2D.roundRect(ctx, x, by, w, bh, bh / 2f, ColorUtil.lerp(cfg().buttonBg(), 0xFF55555F, 0.4f));
-            Render2D.roundRect(ctx, x, by, Math.max(bh, w * f), bh, bh / 2f, cfg().accent.get());
-            float kr = 3f + 0.8f * Math.max(hv, g);
-            Render2D.circle(ctx, x + w * f, by + bh / 2f, kr, 0xFFFFFFFF);
-            Render2D.circle(ctx, x + w * f, by + bh / 2f, kr - 1.3f, cfg().accent.get());
+            float by = y + 16, bh = 3;
+            Render2D.roundRect(ctx, x, by, w, bh, bh / 2f, Theme.raised());
+            Render2D.roundRect(ctx, x, by, Math.max(bh, w * f), bh, bh / 2f, Theme.accent());
+            float kr = 3.5f + 0.7f * Math.max(hv, g);
+            Render2D.circle(ctx, x + w * f, by + bh / 2f, kr, Theme.light() ? 0xFFFFFFFF : 0xFFEDEDED);
+            Render2D.circle(ctx, x + w * f, by + bh / 2f, kr - 1.5f, Theme.accent());
         }
 
         @Override
@@ -121,7 +114,7 @@ public abstract class SettingComp {
             return true;
         }
 
-        @Override boolean isSlider() { return true; }
+        @Override boolean isDragging() { return dragging; }
 
         @Override
         void drag(double mx) {
@@ -133,113 +126,113 @@ public abstract class SettingComp {
         @Override void release() { dragging = false; }
     }
 
-    // ------------------------------------------------------------------ mode selector
+    // ------------------------------------------------------------------ mode (segmented chip with arrows)
     static final class Mode extends SettingComp {
         final ModeSetting s;
         final Anim chipW;
-        final Anim flash = new Anim(10f);
+        final Anim flash = new Anim(12f);
 
-        Mode(ModeSetting s, ClickGuiScreen screen) {
-            super(s, screen);
+        Mode(ModeSetting s) {
+            super(s);
             this.s = s;
-            this.chipW = new Anim(Render2D.width(s.get()) + 10, 14f);
+            this.chipW = new Anim(Render2D.width(s.get()) + 22, 16f);
         }
 
-        @Override float height() { return 16; }
+        @Override float height() { return 19; }
 
         @Override
-        void draw(DrawContext ctx, int mx, int my, float hv) {
-            Render2D.text(ctx, s.getName(), x, y + 4, ColorUtil.lerp(cfg().subText(), cfg().text(), hv), false);
-            float cw = chipW.target(Render2D.width(s.get()) + 10).get();
+        void draw(DrawContext ctx, double mx, double my, float hv) {
+            float cw = chipW.target(Render2D.width(s.get()) + 22).get();
             float fl = flash.target(0f).get();
             float cx = x + w - cw;
-            int bg = ColorUtil.lerp(ColorUtil.lerp(cfg().buttonBg(), 0xFF55555F, 0.35f), cfg().accent.get(), Math.max(0.25f * hv, fl));
-            Render2D.roundRect(ctx, cx, y + 2, cw, 12, 6, bg);
-            Render2D.textCentered(ctx, s.get(), cx + cw / 2f, y + 4, cfg().text(), false);
+            Render2D.text(ctx, Render2D.trim(s.getName(), w - cw - 6), x, y + 5, label(hv), false);
+            Render2D.roundRect(ctx, cx, y + 2, cw, 14, 5, ColorUtil.lerp(Theme.raised(), Theme.accent(), fl * 0.5f));
+            Render2D.text(ctx, "\u2039", cx + 4, y + 5, Theme.text3(), false);
+            Render2D.text(ctx, "\u203A", cx + cw - 4 - Render2D.width("\u203A"), y + 5, Theme.text3(), false);
+            Render2D.textCentered(ctx, s.get(), cx + cw / 2f, y + 5, Theme.text(), false);
         }
 
         @Override
         boolean mouseClicked(double mx, double my, int button) {
             if (!inside(mx, my)) return false;
-            s.cycle(button == 1 ? -1 : 1);
+            float cw = chipW.peek();
+            boolean left = button == 1 || (mx < x + w - cw / 2f && mx >= x + w - cw);
+            s.cycle(left ? -1 : 1);
             flash.set(1f);
             flash.target(0f);
+            Widgets.click();
             return true;
         }
     }
 
-    // ------------------------------------------------------------------ colour picker
+    // ------------------------------------------------------------------ colour
     static final class ColorPick extends SettingComp {
         final ColorSetting s;
-        final Anim open = new Anim(0f, 12f);
+        final Anim open = new Anim(0f, 14f);
         boolean expanded;
-        int dragBar = -1; // 0 hue, 1 saturation, 2 brightness, 3 alpha
+        int dragBar = -1;
 
-        ColorPick(ColorSetting s, ClickGuiScreen screen) {
-            super(s, screen);
+        ColorPick(ColorSetting s) {
+            super(s);
             this.s = s;
         }
 
-        @Override float height() { return 15 + 52 * open.peek(); }
+        @Override float height() { return 18 + 56 * open.peek(); }
 
         @Override
-        void draw(DrawContext ctx, int mx, int my, float hv) {
+        void draw(DrawContext ctx, double mx, double my, float hv) {
             float o = open.target(expanded ? 1f : 0f).get();
-            Render2D.text(ctx, s.getName(), x, y + 4, ColorUtil.lerp(cfg().subText(), cfg().text(), hv), false);
-            float pr = 4.5f + hv * 0.5f;
-            Render2D.circle(ctx, x + w - 5, y + 7.5f, pr + 1, 0xFFFFFFFF);
-            Render2D.circle(ctx, x + w - 5, y + 7.5f, pr, 0xFF000000 | (s.get() & 0xFFFFFF));
+            Render2D.text(ctx, Render2D.trim(s.getName(), w - 40), x, y + 5, label(hv), false);
+            String hex = String.format("#%06X", s.get() & 0xFFFFFF);
+            float sw = 22;
+            Render2D.text(ctx, hex, x + w - sw - 4 - Render2D.width(hex), y + 5, Theme.text3(), false);
+            Render2D.roundRect(ctx, x + w - sw, y + 3, sw, 12, 4, Theme.line());
+            Render2D.roundRect(ctx, x + w - sw + 1, y + 4, sw - 2, 10, 3, 0xFF000000 | (s.get() & 0xFFFFFF));
             if (o < 0.02f) return;
 
             float old = Render2D.globalAlpha;
             Render2D.globalAlpha = old * o;
-            float by = y + 16;
-            // hue
-            bar(ctx, by, 0, s.hue, mx);
-            // saturation
-            bar(ctx, by + 10, 1, s.sat, mx);
-            // brightness
-            bar(ctx, by + 20, 2, s.bri, mx);
-            // alpha
-            bar(ctx, by + 30, 3, s.alpha / 255f, mx);
-            // rainbow toggle chip
-            String rb = "Rainbow";
-            float cw = Render2D.width(rb) + 10;
-            Render2D.roundRect(ctx, x, by + 39, cw, 11, 5.5f,
-                    s.rainbow ? cfg().accent.get() : ColorUtil.lerp(cfg().buttonBg(), 0xFF55555F, 0.35f));
-            Render2D.text(ctx, rb, x + 5, by + 41, cfg().text(), false);
+            float by = y + 21;
+            bar(ctx, by, 0, s.hue);
+            bar(ctx, by + 10, 1, s.sat);
+            bar(ctx, by + 20, 2, s.bri);
+            bar(ctx, by + 30, 3, s.alpha / 255f);
+            String rb = "Радуга";
+            float cw = Render2D.width(rb) + 12;
+            Render2D.roundRect(ctx, x, by + 39, cw, 13, 4.5f, s.rainbow ? Theme.accent() : Theme.raised());
+            Render2D.text(ctx, rb, x + 6, by + 42, s.rainbow ? Theme.onAccent() : Theme.text2(), false);
             Render2D.globalAlpha = old;
         }
 
-        private void bar(DrawContext ctx, float by, int kind, float value, int mx) {
+        private void bar(DrawContext ctx, float by, int kind, float value) {
             float bh = 5;
             switch (kind) {
                 case 0 -> {
                     int steps = 6;
                     for (int i = 0; i < steps; i++) {
-                        float sx = x + w * i / steps, ex = w / steps;
-                        Render2D.hGradient(ctx, sx, by, ex + 0.5f, bh,
+                        Render2D.hGradient(ctx, x + w * i / steps, by, w / steps + 0.5f, bh,
                                 ColorUtil.hsb(i / (float) steps, 1, 1, 255), ColorUtil.hsb((i + 1) / (float) steps, 1, 1, 255));
                     }
                 }
                 case 1 -> Render2D.hGradient(ctx, x, by, w, bh, ColorUtil.hsb(s.hue, 0, s.bri, 255), ColorUtil.hsb(s.hue, 1, s.bri, 255));
                 case 2 -> Render2D.hGradient(ctx, x, by, w, bh, 0xFF000000, ColorUtil.hsb(s.hue, s.sat, 1, 255));
-                default -> Render2D.hGradient(ctx, x, by, w, bh, 0x00FFFFFF & ColorUtil.hsb(s.hue, s.sat, s.bri, 0), ColorUtil.hsb(s.hue, s.sat, s.bri, 255));
+                default -> Render2D.hGradient(ctx, x, by, w, bh, Theme.raised(), ColorUtil.hsb(s.hue, s.sat, s.bri, 255));
             }
             float kx = x + w * value;
-            Render2D.circle(ctx, kx, by + bh / 2f, 3.2f, 0xFFFFFFFF);
-            Render2D.circle(ctx, kx, by + bh / 2f, 2f, 0xFF202028);
+            Render2D.circle(ctx, kx, by + bh / 2f, 3.4f, 0xFFFFFFFF);
+            Render2D.circle(ctx, kx, by + bh / 2f, 2.1f, 0xFF19191B);
         }
 
         @Override
         boolean mouseClicked(double mx, double my, int button) {
             if (!inside(mx, my)) return false;
-            if (my < y + 15) {
+            if (my < y + 18) {
                 expanded = !expanded;
+                Widgets.click();
                 return true;
             }
             if (!expanded) return false;
-            float by = y + 16;
+            float by = y + 21;
             for (int i = 0; i < 4; i++) {
                 if (my >= by + i * 10 - 2 && my <= by + i * 10 + 7) {
                     dragBar = i;
@@ -247,14 +240,14 @@ public abstract class SettingComp {
                     return true;
                 }
             }
-            if (my >= by + 39 && my <= by + 50 && mx <= x + Render2D.width("Rainbow") + 10) {
+            if (my >= by + 39 && my <= by + 52 && mx <= x + Render2D.width("Радуга") + 12) {
                 s.rainbow = !s.rainbow;
-                return true;
+                Widgets.click();
             }
             return true;
         }
 
-        @Override boolean isSlider() { return dragBar >= 0; }
+        @Override boolean isDragging() { return dragBar >= 0; }
 
         @Override
         void drag(double mx) {

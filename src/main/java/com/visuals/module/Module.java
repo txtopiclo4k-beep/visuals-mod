@@ -14,6 +14,8 @@ public abstract class Module {
     private final Category category;
     private boolean enabled;
     private final List<Setting<?>> settings = new ArrayList<>();
+    /** GLFW key code that toggles the module, -1 = none. */
+    private int key = -1;
 
     protected Module(String name, String description, Category category) {
         this.name = name;
@@ -31,11 +33,14 @@ public abstract class Module {
     public Category getCategory() { return category; }
     public List<Setting<?>> getSettings() { return settings; }
     public boolean isEnabled() { return enabled; }
+    public int getKey() { return key; }
+    public void setKey(int k) { key = k; }
 
     public void setEnabled(boolean e) {
         if (enabled == e) return;
         enabled = e;
         if (e) onEnable(); else onDisable();
+        com.visuals.modules.Notifications.onToggle(this);
     }
 
     public void toggle() { setEnabled(!enabled); }

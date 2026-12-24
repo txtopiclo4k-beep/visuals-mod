@@ -1,4 +1,6 @@
 {
   "key.visuals.menu": "Открыть меню Visuals",
-  "category.visuals": "Visuals"
+  "category.visuals": "Visuals",
+  "key.visuals.zoom": "Зум",
+  "key.visuals.freelook": "Свободный обзор"
 }
