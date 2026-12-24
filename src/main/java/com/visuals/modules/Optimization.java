@@ -9,7 +9,7 @@ public class Optimization extends Module {
     public final BoolSetting occlusion = add(new BoolSetting("Не рисовать за стенами", true));
     public final BoolSetting behindCull = add(new BoolSetting("Не рисовать за спиной", true));
     public final NumberSetting entityDist = add(new NumberSetting("Дальность мобов", 48, 12, 128, 4));
-    public final BoolSetting keepPlayers = add(new BoolSetting("Игроков видно всегда", true));
+    public final BoolSetting keepPlayers = add(new BoolSetting("Не трогать игроков", true));
     public final NumberSetting blockEntityDist = add(new NumberSetting("Дальность сундуков", 32, 8, 64, 4));
     public final NumberSetting particleCut = add(new NumberSetting("Срезать частицы %", 50, 0, 95, 5));
     public final ModeSetting particles = add(new ModeSetting("Частицы", "Меньше", "Как в игре", "Меньше", "Минимум"));

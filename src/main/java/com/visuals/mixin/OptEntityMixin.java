@@ -19,11 +19,19 @@ public class OptEntityMixin {
         if (o == null || !o.isEnabled()) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (entity == mc.player || entity == mc.getCameraEntity()) return;
-        if (entity instanceof PlayerEntity && o.keepPlayers.on()) return;
+        // Never hide what vanilla shows through blocks: players (nametags), glowing / outlined
+        // entities and named mobs. Occlusion culling would remove their outline and nametag too.
+        if (entity instanceof PlayerEntity && (o.keepPlayers.on() || o.occlusion.on())) {
+            if (o.keepPlayers.on()) return;
+            double d = o.entityDist.get();
+            if (entity.squaredDistanceTo(x, y, z) > d * d) cir.setReturnValue(false);
+            return;
+        }
+        if (entity.isGlowing() || mc.hasOutline(entity) || entity.hasCustomName()) return;
         double d = o.entityDist.get();
         double dist2 = entity.squaredDistanceTo(x, y, z);
         if (dist2 > d * d) { cir.setReturnValue(false); return; }
-        if (o.occlusion.on() && dist2 > 9 && !entity.isGlowing()
+        if (o.occlusion.on() && dist2 > 9
                 && com.visuals.util.Occlusion.hidden(entity, entity.getBoundingBox(), new net.minecraft.util.math.Vec3d(x, y, z), 200))
             cir.setReturnValue(false);
     }
